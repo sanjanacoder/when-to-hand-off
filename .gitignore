@@ -1,0 +1,37 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# LaTeX build products
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+
+# generated data (tests write smoke clips to data/cloth_trajectories)
+data/*
+!data/README.md
+
+# raw results ship as a release asset, not in git
+results/**/*.npz
+results/aaai_fb300_s1/
+results/aaai_fb300_s2/
+
+# checkpoints, except the paper's emulator
+*.pt
+*.pth
+*.ckpt
+!results/checkpoints/gnn_v2scene_pf5/best.pt
+
+.env
+.modal.toml

@@ -1,0 +1,332 @@
+\documentclass[letterpaper]{article} % DO NOT CHANGE THIS
+\usepackage{aaai2027}  % DO NOT CHANGE THIS (camera-ready mode: no [submission] option)
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+\usepackage{natbib}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\frenchspacing  % DO NOT CHANGE THIS
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\pdfinfo{
+/TemplateVersion (2027.1)
+}
+\setcounter{secnumdepth}{1}
+
+% Camera-ready, AI2ASE workshop at AAAI 2027. Every number comes from
+% experiments/aaai_suite.py + aaai_analyze.py (results/aaai_fb300/) and
+% aaai_audit_analyze.py (results/aaai/audit_summary.md). Build: ./build.sh
+
+\title{When to Hand Off: An Empirical Study of Solver Switching\\in Hybrid Neural--Physics Cloth Simulation}
+\author{
+    Sanjana Salkar\textsuperscript{\rm 1},
+    Prathamesh Dinesh Joshi\textsuperscript{\rm 2}
+}
+\affiliations{
+    \textsuperscript{\rm 1}Dublin High School, Dublin, California, USA\\
+    \textsuperscript{\rm 2}Vizuara AI Labs, Pune, Maharashtra, India\\
+    sanjanacoder@gmail.com, prathamesh@vizuara.com
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Hybrid simulators run a learned emulator by default and hand some frames to a numerical solver. Most work on them asks which frames to hand over. We ask how the timing of the hand-offs matters once the amount of physics is fixed. A common intuition, borrowed from switched systems, says switches should be rare, since each one gives a solver a state produced by the other. We test this on a membrane cloth model with a graph-network emulator and an implicit mass--spring fallback, using detector-free schedules that fix the physics budget exactly and vary either the number of hand-offs (2 to 360 per 400-frame rollout) or the position of a single fallback block. On three scenarios, one unseen in training, and three training seeds, we find no measurable error transient after a switch. Where the physics frames go matters a great deal (on drape, a single block ends between $0.09$ and $0.22$\,m from the reference depending on its position), and frequent interleaving comes within $0.01$\,m of the best single block chosen on tuning clips, or improves on it, without needing to know where that block should go. On collision, interleaving the fallback over half of the window ends closer to the reference ($0.044$\,m) than the fallback alone ($0.063$\,m). Detector-gated hysteresis routing loses to the same bursts placed at random (which also doubles the hand-offs) on all three scenarios, and, ranked on their own, its detector signals predict imminent error growth about as well as elapsed time, clearly better on only one of three scenarios. At this resolution a converged fallback costs more than the reference itself, so this is an accuracy study, not a speed result.
+\end{abstract}
+
+% Must sit between (not within) the abstract and the main body (AAAI kit).
+\begin{links}
+    \link{Code}{https://github.com/sanjanacoder/when-to-hand-off}
+\end{links}
+
+\section{Introduction}
+
+Learned simulators are fast but drift. Each prediction becomes the next input, so small errors compound over a rollout \citep{sanchez2020gns,pfaff2021mgn}. A practical response is a hybrid: run the emulator by default and hand some frames to a trusted numerical solver, typically when a per-frame signal flags trouble \citep{xu2025hybridmpm}. The design questions people usually ask are about the detector. Which signal? Which threshold? Which frames are the hard ones?
+
+Two further questions get less attention: how often should control change hands, and how much does it matter where the physics frames land? The two solvers in a hybrid are different numerical models, and a state produced by one need not look natural to the other. If each switch costs something, a router should hold each solver for a while, which is what a hysteresis band or a minimum dwell time does. Switched-systems theory gives this intuition a precise form: switching among individually stable systems can destabilise the whole, and switching that is slow enough on average is sufficient to rule this out \citep{liberzon1999switched,hespanha1999dwell}.
+
+Detector-driven experiments can't separate these effects, because a detector changes three things at once: how much physics is used, where it lands, and how often control changes. We use schedules with no detector at all. In one family, the fallback gets exactly the same frames' worth of budget, spread evenly over a fixed window, in anywhere from one block to 180 single-frame bursts. In the other, a single block of the same length slides across the window. Comparing the two isolates the number of hand-offs from their placement.
+
+The setting is a $1\,\mathrm{m}\times1\,\mathrm{m}$ membrane sheet simulated by an MLS-MPM reference \citep{hu2018mlsmpm}, emulated by a MeshGraphNets-style network \citep{pfaff2021mgn}, and backed by an implicit mass--spring fallback \citep{baraff1998}. There are three scenarios: drape over a sphere, a sheet pinned at one edge swinging onto a sphere, and a sheet pinned at two diagonal corners, which the emulator never sees in training. Our findings:
+
+\begin{itemize}
+\item \textbf{No measurable switching transient; placement matters.} For this solver pair, error growth just after a hand-off is no larger than ten or more frames later. A single fallback block's final error, by contrast, depends strongly on where it sits, by a factor of about two on drape and hang at a $50\%$ budget.
+\item \textbf{Interleaving is a strong default that needs no placement choice.} Spreading the budget over many short bursts comes within $0.01$\,m of the best single block (chosen on tuning clips) where the block wins, at a $50\%$ budget on drape and collision, and improves on it by $0.04$--$0.05$\,m in three of the other four cases. On collision, and on drape at a $50\%$ budget, it also ends closer to the reference than the fallback alone.
+\item \textbf{Detector-gated routing underperforms.} Hysteresis on a deformation signal loses to its own bursts placed at random, on all three scenarios. It fires after the emulator has drifted, though random placement also doubles the hand-offs, so timing is not isolated. Ranked on their own, the detector signals predict imminent error growth about as well as the frame index does; this does not rule out information beyond time, but we find no evidence of it.
+\item \textbf{Robust to the emulator.} The emulator alone varies widely across three training seeds; the interleaved hybrid barely changes.
+\end{itemize}
+
+We should say plainly what this paper is not. The emulator alone drifts further than the fallback alone on all three scenarios, and the fallback, solved to convergence, is slower than the reference at this resolution. So we do not claim a faster or better cloth simulator. The contribution is a controlled measurement of hand-off timing in a hybrid, whose answer runs against the dwell-time intuition for this pair of solvers.
+
+\section{Related Work}
+
+\paragraph{Learned simulators.}
+Graph networks learn particle and mesh dynamics by message passing \citep{battaglia2018gn,sanchez2020gns}; MeshGraphNets extends this to cloth and other meshes \citep{pfaff2021mgn}, and related particle methods learn deformables and fluids directly \citep{li2019dpi,ummenhofer2020cconv}. Garment networks predict how clothing deforms on a posed or moving body, often with a physics-based loss in place of simulated training data. PBNS maps each pose to a shape, with no dynamics \citep{bertiche2021pbns}; SNUG adds dynamics with a recurrent network driven by body motion \citep{santesteban2022snug}; HOOD steps a graph network forward in time \citep{grigorev2023hood}. Physics can also be built into a general cloth network \citep{zhao2024physcloth}. Autoregressive models, such as the graph simulators above and HOOD, feed each prediction back as input, so small per-step errors compound. Training on the model's own rollouts \citep{brandstetter2022mpnn} or with input noise \citep{sanchez2020gns}, and iterative refinement \citep{lippe2023pderefiner}, push the stable horizon out; none removes the drift entirely.
+
+\paragraph{Coupling learned and numerical solvers.}
+A second line keeps a numerical solver in the loop. Learned corrections act on every step of a coarse solver \citep{um2020solver,kochkov2021mlcfd}, often trained through a differentiable simulator \citep{hu2020difftaichi}. Closest to us, \citet{xu2025hybridmpm} run a neural emulator for fluids by default and fall back to MPM, run at reduced resolution, when the cosine similarity between accelerations in successive $10$-step windows signals trouble. Work in this vein concentrates on the detector, that is, on \emph{which} frames to hand over. We study \emph{how often} control should change hands once the physics budget is fixed.
+
+\paragraph{Switched systems.}
+Switching among individually stable systems can produce an unstable trajectory \citep{liberzon1999switched}, and stability is guaranteed if switches are slow enough on average, the average dwell-time condition \citep{hespanha1999dwell}. Slow switching is sufficient, not necessary. A hybrid rollout is a switched system whose two modes are different physical models of the same sheet. The analogy is loose: neither of our modes is exactly stable, and what we measure is tracking error, not stability. It nonetheless motivates the dwell-time intuition that our experiments put to the test.
+
+\paragraph{Cloth simulation.}
+Physics-based cloth uses implicit mass--spring models \citep{baraff1998} or the material point method, which was developed for continua such as snow \citep{stomakhin2013snow,jiang2016mpm,hu2018mlsmpm} and later extended to cloth and thin shells \citep{jiang2017anisotropic,guo2018thinshells} and to anisotropic damage \citep{wolper2020anisompm}; collisions need dedicated handling \citep{bridson2002collisions}. Finer meshes capture more wrinkle detail at more cost, so the resolution itself is a design choice \citep{zhang2025clothres}; that cost is what motivates emulation in the first place.
+
+\paragraph{What we do not compare against.}
+We do not benchmark against HOOD, MeshGraphNets trained on their own data, or the fluid hybrid of \citet{xu2025hybridmpm}. Our question concerns the coupling of two solvers, and we hold both fixed to answer it; a head-to-head accuracy comparison with garment emulators would need their body-driven setups and is outside this study.
+
+\section{Setup}
+\label{sec:setup}
+
+\paragraph{Cloth and reference solver.}
+The reference is an MLS-MPM solver \citep{hu2018mlsmpm} written in Taichi \citep{hu2019taichi}. The cloth is a $64\times64$ grid of particles ($4{,}096$) forming a triangulated $1\,\mathrm{m}\times1\,\mathrm{m}$ sheet of mass $0.2$\,kg ($200\,\mathrm{g/m^2}$). In-plane elasticity is a co-rotational membrane evaluated in each triangle's own tangent frame: the $3\times2$ deformation gradient is factored as $F=QR$, and the energy $\mu\lVert R-\mathrm{rot}(R)\rVert_F^2+\tfrac{\lambda}{2}(\det R-1)^2$ is integrated over the rest area times the thickness, which gives a membrane stiffness $Eh=1\,\mathrm{kN/m}$ ($E=1$\,MPa, $h=1$\,mm, $\nu=0.3$). There is no explicit bending energy. Forces come from automatic differentiation of the energy and are transferred through a $128^3$ grid on a $2$\,m cube. The solver steps at $\Delta t=10^{-4}$\,s and we log every tenth sub-step, so one frame is $1$\,ms. Contact with the sphere and the floor is enforced on the grid; in addition, grid velocities within three cells of the sphere and six cells of the domain walls are scaled by $0.9$ every sub-step, a numerical damping that stabilises impacts. On the drape clip of Figure~\ref{fig:qual}, $46\%$ of the sheet lies in the sphere band by frame $400$; the fallback has no such damping. Under load the sheet stays nearly inextensible: on the three clips of Figure~\ref{fig:qual} the median edge strain is under $0.3\%$ and the 99th percentile $4$--$5\%$, while on the pinned sheets the largest strains, tens of percent, sit at the pinned corners.
+
+\paragraph{Scenarios.}
+\emph{Drape}: the unpinned sheet is dropped from $0.6$--$0.9$\,m onto a static sphere (radius $0.15$--$0.25$\,m) and folds over it. \emph{Collision}: the sheet hangs from the two corners of one edge at $1.0$\,m and swings down onto a lower sphere (radius $0.10$--$0.18$\,m). \emph{Hang}: the sheet is pinned at two diagonally opposite corners (either diagonal) at $1.0$--$1.4$\,m, with no obstacle, and folds along the diagonal. Hang is never used for training. Each scenario has $36$ held-out clips, split by seed into $18$ tuning and $18$ test clips. Training uses $1{,}000$ drape and $1{,}000$ collision clips with disjoint seeds.
+
+\paragraph{Emulator.}
+A MeshGraphNets-style network \citep{pfaff2021mgn} ($5$ message-passing steps, width $128$, $0.85$M parameters) maps per-particle features to acceleration, which is integrated by semi-implicit Euler at $\Delta t=1$\,ms. The node features are a $5$-frame velocity history and six scene features: a pinned flag, the signed distance to the sphere surface with its outward normal, and the height above the floor, all clipped at $10$\,cm so that absolute position stays hidden. Edges carry the relative position of their endpoints and its length. The training target for the state at frame $t$ is the frame-level velocity change $(v_{t+1}-v_t)/\Delta t$, exactly what the integrator consumes. We train with a pushforward curriculum \citep{brandstetter2022mpnn} that ramps the unroll length to $5$, using Adam with a cosine schedule ($10^{-4}\!\to\!0$), batch $32$, $8$ epochs and $50{,}000$ sampled frames, on one NVIDIA A10G. The checkpoint is selected on a random $10\%$ of frames from the training clips, not on separate clips. We train three seeds; unless stated, results use seed $0$.
+
+\paragraph{Fallback.}
+The fallback is an implicit mass--spring solver \citep{baraff1998} on the same particles, with structural, shear and bending springs of stiffness $k=Eh$, chosen so that its nominal in-plane stiffness matches the reference. The two are nevertheless different physical formulations. The reference is a continuum co-rotational membrane discretised with MPM, with no bending energy and with grid-based contact and damping; the fallback is a discrete spring network with bending springs and implicit integration, whose effective in-plane response does not reduce exactly to the continuum model. Each frame solves the implicit system with $300$ Jacobi-preconditioned conjugate-gradient iterations in a matrix-free GPU implementation. This count matters: at this stiffness $30$ iterations leave the solve far from converged (fallback error $0.16$ vs.\ $0.07$\,m on collision), while $300$, $1{,}000$ and $3{,}000$ iterations agree on final error to within about $2$\,mm (three tuning clips per scenario). It is \emph{not} ground truth and drifts from the reference by itself.
+
+\paragraph{Evaluation protocol.}
+After every step of either solver we apply the same contact layer: particles are projected out of the sphere (at the radius at which the reference's grid contact holds them, two grid cells beyond the nominal radius) and above the floor, inward normal velocity is removed, and pinned particles are held in place. With the scene features the emulator rarely needs this layer (the error changes by less than $1$\,mm with and without it), but it keeps the comparison with the fallback, which always enforces contact, on equal terms. Error is the mean per-particle distance to the reference in metres; on a $1$\,m sheet, $0.01$\,m is $1\%$ of the side length. Rollouts are $400$ frames ($0.4$\,s) and start from the reference state with its true velocity history. Uncertainty is a $95\%$ percentile bootstrap interval over held-out clips ($10{,}000$ resamples of clips, each clip contributing its final error); differences between methods are paired, resampling per-clip differences. These intervals reflect clip-to-clip variation for one trained emulator; variation across training seeds is reported separately (Table~\ref{tab:seeds}). One caveat on precision: the folding dynamics are sensitive, and raising the fallback's iteration count from $300$ to $3{,}000$, which changes the final error by under $2$\,mm, still moves individual particles by up to $2$--$9$\,cm, so we do not read differences of a few millimetres between methods as meaningful even when intervals are narrow. Accuracy is measured with the emulator in fp32; timing uses fp16 with \texttt{torch.compile}.
+
+\section{Routing}
+\label{sec:routing}
+
+\paragraph{Controlled schedules.}
+Inside the window of frames $[40,400)$ we give the fallback exactly a fraction $b$ of the frames, arranged as $n$ equally spaced bursts, each placed at the start of its period (and, in a second run, at the end). Budget and coverage of the window are the same for every $n$; only the number of hand-offs, $\approx2n$, changes. Since the two placements put a single block ($n=1$) either at the start or at the end of the window, we also slide one block across ten evenly spaced start frames (\emph{placement sweep}); its best start is chosen on the tuning clips and scored on the test clips. With $b=50\%$ we use $n\in\{1,2,5,10,18,36,90,180\}$, where $n=180$ alternates solvers every frame; with $b=25\%$, $n\in\{1,2,5,10,18,30,45,90\}$. A $50\%$ window budget is $45\%$ of the whole rollout. Each clip's result averages the two placements.
+
+\paragraph{Detector signal.}
+For detector-gated routing we score each frame on the current \emph{predicted} state. For particle $i$ with mesh neighbours $\mathcal N(i)$, rest offsets $\Delta X_{ij}$ and current offsets $\Delta x_{ij}(t)$, a local deformation gradient is fitted by least squares,
+\begin{equation}
+F_i(t)=\Big(\sum_{j}\Delta x_{ij}\Delta X_{ij}^{\top}\Big)\Big(\sum_{j}\Delta X_{ij}\Delta X_{ij}^{\top}+\varepsilon I\Big)^{-1},
+\label{eq:F}
+\end{equation}
+with $\varepsilon=10^{-6}$, and the frame score is
+\begin{equation}
+S(t)=\max_i\lVert F_i(t)-F_i(t-1)\rVert_F,
+\label{eq:S}
+\end{equation}
+the largest change in local deformation since the previous frame. We also try the mean over particles instead of the maximum, the largest relative change in edge length, and a cosine-of-acceleration statistic, the mean over particles of $1-\cos(a_i(t{-}1),a_i(t{-}2))$. The last is a simplified, frame-to-frame variant of the criterion of \citet{xu2025hybridmpm}, who compare accelerations over successive $10$-step windows; it is not their detector.
+
+\paragraph{Policies.}
+A \emph{threshold} policy hands a frame to the fallback whenever $S(t)>\tau$. \emph{Minimum-burst-$K$} keeps the fallback for at least $K$ frames once it fires ($K\in\{5,20,50\}$). \emph{Hysteresis} enters the fallback at $S>\tau$ and leaves only when $S<0.3\tau$. All skip a $20$-frame warm-up, and $\tau$ is the $50$th, $70$th, $85$th or $95$th percentile of $S$ on the tuning clips' emulator rollouts. As a control, \emph{random} placement takes the bursts of the hysteresis run (their number and lengths) and places them uniformly at random after the warm-up, with three seeds. At every hand-off the full particle state $(x,v)$ passes across, and the emulator's velocity history is updated on every frame, fallback frames included, so it resumes without re-seeding.
+
+\section{Results}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccc}
+\toprule
+ & drape & collision & hang & ms/frame \\
+\midrule
+reference MPM          & --- & --- & --- & $7.0$ \\
+emulator alone         & $0.267$ & $0.240$ & $0.302$ & $2.5$--$3.0$ \\
+fallback alone         & $0.132$ & $0.063$ & $0.046$ & $26$ \\
+\midrule
+schedule, 2 hand-offs   & $0.156$ & $0.079$ & $0.175$ & $13.2$--$13.5$ \\
+schedule, 360 hand-offs & $\mathbf{0.107}$ & $\mathbf{0.044}$ & $0.064$ & $13.3$--$13.6$ \\
+\bottomrule
+\end{tabular}
+\caption{Final error at frame $400$ (m, mean over $36$ held-out clips) and measured cost per frame on an A10G (timing method under \emph{Cost}). The schedules spend $50\%$ of the window ($45\%$ of the rollout) in the fallback.}
+\label{tab:main}
+\end{table}
+
+\paragraph{Each solver alone.}
+Table~\ref{tab:main} gives the endpoints. The converged fallback stays within $0.05$--$0.13$\,m of the reference at frame $400$; the emulator alone drifts to $0.24$--$0.30$\,m. The emulator tracks well early, staying under $1$\,cm until frames $121$--$133$, and drifts once the sheet carries load through contact or pins. So in this setup the fallback is the more accurate solver, and the question is what the emulator's share of the frames costs and how to place the fallback's share.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig_handoffs.pdf}
+\caption{Number of hand-offs. Each point is a detector-free schedule with the fallback budget fixed exactly and spread evenly over the window; only the number of hand-offs changes. Each clip averages two phase placements. Bands: $95\%$ bootstrap intervals over $36$ held-out clips.}
+\label{fig:handoffs}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig_placement.pdf}
+\caption{Placement. A single fallback block of the same budget slid across the window (mean over $36$ clips). Dashed: the most fragmented schedule of Figure~\ref{fig:handoffs}, which needs no placement choice.}
+\label{fig:placement}
+\end{figure*}
+
+\paragraph{Number of hand-offs.}
+Figure~\ref{fig:handoffs} varies only the number of hand-offs. At a $50\%$ budget the final error falls from $0.156$ to $0.107$\,m on drape, from $0.079$ to $0.044$\,m on collision (with a bump at ten hand-offs), and from $0.175$ to $0.064$\,m on hang; at $25\%$ the same direction holds on all three. Read alone, this suggests that more hand-offs are better. That reading is incomplete, because with a single block the two phase placements put the fallback at the very start or the very end of the window, and placement has a large effect of its own.
+
+\paragraph{Placement.}
+Figure~\ref{fig:placement} slides one block instead. Its error depends strongly on where it sits: on drape at $50\%$ it ranges from $0.095$\,m (block at the start) to $0.218$\,m (block at the end), on hang from $0.107$ to $0.226$\,m, and on collision the best block sits in the middle of the window. The best position therefore depends on the scenario. Table~\ref{tab:placement} compares the best block, chosen on the tuning clips, with interleaving on the test clips. At a $50\%$ budget the two are within $0.01$\,m on drape and collision, and interleaving is $0.04$\,m better on hang. At $25\%$ interleaving is better by $0.05$\,m on collision and hang and similar on drape. Where the block wins, the margin is under $0.01$\,m, but on collision at $50\%$ the interval excludes zero, so there the tuned block is genuinely, if slightly, better. The practical advantage of interleaving is that it needs no choice of position.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{llccc}
+\toprule
+budget & scenario & best block & interleaved & difference \\
+\midrule
+$50\%$ & drape     & $0.099$ & $0.107$ & $+0.008$ \,{\scriptsize $[{-0.003},{0.017}]$} \\
+       & collision & $0.039$ & $0.048$ & $+0.009$ \,{\scriptsize $[{0.001},{0.018}]$} \\
+       & hang      & $0.102$ & $0.062$ & $-0.040$ \,{\scriptsize $[{-0.044},{-0.037}]$} \\
+$25\%$ & drape     & $0.142$ & $0.129$ & $-0.013$ \,{\scriptsize $[{-0.029},{0.002}]$} \\
+       & collision & $0.095$ & $0.045$ & $-0.050$ \,{\scriptsize $[{-0.060},{-0.040}]$} \\
+       & hang      & $0.174$ & $0.128$ & $-0.046$ \,{\scriptsize $[{-0.048},{-0.044}]$} \\
+\bottomrule
+\end{tabular}
+\caption{Best single block (start chosen on tuning clips) vs.\ the most fragmented schedule, on the $18$ test clips per scenario (final error, m; difference is interleaved minus block, paired, with $95\%$ interval).}
+\label{tab:placement}
+\end{table}
+
+On collision, interleaving also ends closer to the reference than the fallback alone ($0.044$ vs.\ $0.063$\,m at $50\%$; at $25\%$, $0.044$\,m with the most fragmented schedule and $0.033$\,m with the best burst count, $45$), and on drape too ($0.107$ vs.\ $0.132$\,m), while spending less than half of its frames in the fallback. We have not established why. The two solvers' errors might partly offset each other, or short emulator segments might simply spare the rollout some of the fallback's own drift; we ran no experiment that separates these. On hang the effect is absent ($0.064$ vs.\ $0.046$\,m).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_transient.pdf}
+\caption{Excess error growth after a hand-off: the per-frame error increment of a scheduled run minus that of a pure run of the active solver at the same frame, aligned on the switch. A per-switch cost would appear as a spike at small lags; none appears. (Steps mark where shorter segments drop out of the average.)}
+\label{fig:transient}
+\end{figure}
+
+\paragraph{Is there a hand-off transient?}
+Figure~\ref{fig:transient} aligns every segment of at least $10$ frames on its starting switch and compares its error growth with that of a pure run of the same solver at the same frames. After a switch into the fallback the excess is small and positive, and, averaged over the first three frames, no larger ($0.02$--$0.20$\,mm per frame across scenarios) than averaged over frames ten to nineteen ($0.07$--$0.22$); after a switch back to the emulator the first-three-frame average is negative ($-0.38$ to $-0.55$\,mm per frame), because the emulator resumes from a better state than its own pure rollout had reached. We find no spike that decays. Two limits apply: the profiles use segments of at least $10$ frames, so for schedules that alternate every frame the evidence is the final error rather than a per-switch profile, and a per-switch cost well below these increments would not be visible.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccc}
+\toprule
+ & & drape & collision & hang \\
+\midrule
+\multicolumn{2}{l}{emulator alone}            & $0.273$ & $0.233$ & $0.297$ \\
+\multicolumn{2}{l}{fallback alone}            & $0.135$ & $0.070$ & $0.046$ \\
+\midrule
+\multicolumn{2}{l}{threshold (same $\tau$)}   & $0.234$ & $0.228$ & $0.187$ \\
+\multicolumn{2}{l}{hysteresis (selected)}     & $0.191$ & $0.070$ & $0.182$ \\
+ & fallback fraction                           & $0.53$ & $0.54$ & $0.54$ \\
+ & hand-offs                                   & $1.1$ & $1.0$ & $1.1$ \\
+\multicolumn{2}{l}{random, same bursts}       & $\mathbf{0.127}$ & $\mathbf{0.041}$ & $\mathbf{0.096}$ \\
+\bottomrule
+\end{tabular}
+\caption{Detector-gated routing on the $18$ test clips per scenario (final error, m). The hysteresis threshold is selected on the tuning clips. ``Random'' places the hysteresis run's own bursts at random times (three seeds): same budget and burst lengths, but about twice as many hand-offs, so timing and hand-off count both change.}
+\label{tab:policies}
+\end{table}
+
+\paragraph{Detector-gated routing.}
+Table~\ref{tab:policies} reports the policy selected on the tuning clips. Hysteresis on $S(t)$ improves on the emulator alone, but its own bursts, moved to random times with the budget unchanged (and roughly twice as many hand-offs), do better on all three scenarios: $0.127$ vs.\ $0.191$\,m on drape (better on all $18$ test clips), $0.041$ vs.\ $0.070$\,m on collision ($16$ of $18$), and $0.096$ vs.\ $0.182$\,m on hang (all $18$). Random placement also roughly doubles the number of hand-offs ($2.0$--$2.1$ vs.\ $1.0$--$1.1$), and Figure~\ref{fig:handoffs} shows that more hand-offs can help at a fixed budget, so this comparison does not isolate timing. Timing is likely part of it. $S$ is largest late in the rollout, so the detector's single fallback episode starts at a median frame of $186$--$192$, whereas random placement starts at $98$--$113$, and the emulator has already passed $1$\,cm of error by frames $121$--$133$. The per-frame threshold policy, which switches $16$--$70$ times but spends only $6$--$21\%$ of frames in the fallback, does worse still.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccc}
+\toprule
+label & $S$ (max) & $S$ (mean) & edge & cosine & frame index \\
+\midrule
+\multicolumn{6}{l}{\emph{accumulated: error $>5$\,cm}}\\
+drape     & $1.00$ & $0.99$ & $0.99$ & $0.68$ & $1.00$ \\
+collision & $0.94$ & $1.00$ & $0.91$ & $0.75$ & $1.00$ \\
+hang      & $0.92$ & $1.00$ & $0.95$ & $0.74$ & $1.00$ \\
+\multicolumn{6}{l}{\emph{imminent: top-20\% error growth over the next 10 frames}}\\
+drape     & $0.73$ & $0.81$ & $0.68$ & $0.65$ & $0.74$ \\
+collision & $0.66$ & $0.83$ & $0.63$ & $0.61$ & $0.83$ \\
+hang      & $0.65$ & $0.74$ & $0.65$ & $0.65$ & $0.73$ \\
+\bottomrule
+\end{tabular}
+\caption{Detector AUROC on the emulator's own test rollouts (frames after the warm-up). The frame index is a baseline that knows nothing about the state.}
+\label{tab:auroc}
+\end{table}
+
+\paragraph{What the detector signals know.}
+A detector is scored by AUROC: the probability that a randomly chosen positive frame gets a higher score than a randomly chosen negative one. That depends on what ``positive'' means. A common label marks a frame difficult once the emulator's accumulated error exceeds a tolerance. Under that label (Table~\ref{tab:auroc}, top) the deformation signals look excellent, $0.91$--$1.00$, but so does the frame index, at $1.00$, because both the score and the accumulated error grow with time. A label closer to what a router needs marks frames where the error is about to grow fastest. Under that label (bottom) no signal clearly beats the frame index: the mean form of $S$ is the strongest, and exceeds it clearly only on drape ($0.81$ vs.\ $0.74$; it ties on collision and is marginally ahead on hang, $0.74$ vs.\ $0.73$). This comparison has limits. Similar AUROC does not mean a signal carries nothing beyond time: two scores can rank frames equally well overall while getting different frames right, and a signal could still help at a given time or in combination with time. We tested neither, for example with AUROC computed within time bins or with a classifier given both. What the experiments establish is narrower: as stand-alone rankers of imminent error growth, these signals do not clearly beat a time-only baseline, and the router selected on the tuning clips lost to random placement of its own bursts.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccc}
+\toprule
+seed & & emulator & 1 block (start / end) & 360 hand-offs \\
+\midrule
+0 & drape     & $0.267$ & $0.095$ / $0.218$ & $0.107$ \\
+  & collision & $0.240$ & $0.079$ / $0.080$ & $0.044$ \\
+  & hang      & $0.302$ & $0.124$ / $0.226$ & $0.064$ \\
+1 & drape     & $0.349$ & $0.108$ / $0.277$ & $0.115$ \\
+  & collision & $0.434$ & $0.052$ / $0.359$ & $0.047$ \\
+  & hang      & $0.253$ & $0.123$ / $0.199$ & $0.067$ \\
+2 & drape     & $0.270$ & $0.096$ / $0.236$ & $0.102$ \\
+  & collision & $0.194$ & $0.084$ / $0.099$ & $0.052$ \\
+  & hang      & $0.365$ & $0.121$ / $0.203$ & $0.062$ \\
+\bottomrule
+\end{tabular}
+\caption{Three training seeds (final error, m; $36$ clips; $50\%$ budget). The fallback alone is $0.132$ / $0.063$ / $0.046$\,m for every seed.}
+\label{tab:seeds}
+\end{table}
+
+\paragraph{Training seeds.}
+Table~\ref{tab:seeds} repeats the schedule endpoints for two more training seeds. The emulator alone varies a lot between seeds, on collision from $0.19$ to $0.43$\,m. The interleaved hybrid hardly moves ($0.044$--$0.052$\,m on collision, $0.062$--$0.067$\,m on hang), and the pattern of the previous paragraphs holds for every seed: a block at the end of the window is the worst or tied-worst choice, a block at the start beats it on drape and hang, and interleaving is within $0.012$\,m of the better block or beats it.
+
+\paragraph{Cost.}
+We time the deployed loop end to end on an A10G: emulator, fallback, detector with its host-synchronised routing decision, and contact layer. Each configuration is rolled out once to warm up and compile, then three more times on each of three test clips per scenario; we report the median per-frame wall-clock with GPU synchronisation. The reference MPM runs in a separate process on the same GPU type (Taichi and PyTorch could not share a CUDA context), timed over $4{,}000$ sub-steps after $200$ warm-up sub-steps: $7.0$\,ms per frame. The emulator in fp16 with \texttt{torch.compile} takes $2.5$--$3.0$\,ms, but the converged fallback takes $26$\,ms ($300$ iterations; $2.6$\,ms at $30$ iterations and $8.4$\,ms at $100$, timed separately), so a $50\%$ schedule costs $13.2$--$13.6$\,ms, about half the speed of the reference. The number of hand-offs has a negligible effect on cost (under $0.2$\,ms per frame between $2$ and $360$ hand-offs).
+
+To first order, a hybrid with fallback share $b$ costs $b\,c_{\mathrm{fb}}+(1-b)\,c_{\mathrm{emu}}$ per frame (at $b=0.45$, the $50\%$ schedule, this predicts $13.2$--$13.5$\,ms, close to the measured cost), so it is faster than the reference whenever $b<(c_{\mathrm{ref}}-c_{\mathrm{emu}})/(c_{\mathrm{fb}}-c_{\mathrm{emu}})$. The fallback does not have to be cheaper than the reference for this to hold; its cost only sets how small $b$ must be. With our measurements the break-even share is about $18\%$ of frames, below the budgets we study ($22.5\%$ and $45\%$ of the rollout), and we have not run the controlled schedules at such small budgets. A cheaper fallback, such as a reduced-resolution reference as in \citet{xu2025hybridmpm} or a faster implicit solver, would raise the break-even share; we have not shown that either.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.80\textwidth]{figures/fig_qualitative.pdf}
+\caption{Frame $400$ of one test clip per scenario. Left to right: the reference, the emulator alone, and the hybrid with a $50\%$ budget and $360$ hand-offs, coloured by per-particle error (dark is larger, saturating at $10$\,cm); right, error over time.}
+\label{fig:qual}
+\end{figure*}
+
+\paragraph{What the errors look like.}
+Figure~\ref{fig:qual} shows the final frames. The emulator's error is systematic rather than noisy: its sheet stays much flatter than the reference, which folds over the sphere (drape), wraps it (collision) or sags along the diagonal (hang). The interleaved hybrid recovers most of the shape, to within $3$--$10$\,cm mean error on these clips.
+
+\section{Discussion}
+
+The dwell-time intuition assumes that switches are expensive. For this pair of solvers we could not measure a per-switch cost. What does cost is the emulator's drift, which compounds once the sheet carries load, and the fallback's own modelling error relative to the reference. Under those conditions the question becomes where the physics frames go, and the answer depends on the scenario: on drape and hang early frames matter most, on collision the middle of the window. Frequent interleaving sidesteps the question, plausibly because each emulator segment is too short for its drift to build up and every phase of the rollout gets some physics. It is not always the best choice (a well-placed block was slightly better at the $50\%$ budget on drape and collision), but it was never far behind.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lccccc}
+\toprule
+ & emu. & fallb. & 1 block & \multicolumn{2}{c}{hand-offs} \\
+ & alone & alone & start/end & 10 & 360 \\
+\midrule
+A: earlier & $0.19$ & $0.12$ & $0.33$/$0.12$ & $1.98$ & $1.89$ \\
+B: + contact & $0.12$ & $0.23$ & $1.10$/$0.21$ & $1.84$ & $1.89$ \\
+C: + 3D ref.\ & $0.31$ & $0.13$ & $0.15$/$0.22$ & $0.21$ & $0.16$ \\
+D: + target & $0.37$ & $0.13$ & $0.14$/$0.27$ & $0.15$ & $0.12$ \\
+E: + scene (ours) & $0.27$ & $0.13$ & $0.11$/$0.23$ & $0.13$ & $0.11$ \\
+\bottomrule
+\end{tabular}
+\caption{From the earlier configuration to the current one (drape, $18$ clips, $50\%$ budget, final error in m, fallback at $30$ CG iterations). Each row adds one change: B shares the contact layer, C replaces the reference with the 3D membrane at $Eh=1$\,kN/m and retrains on its data (formulation and stiffness change together), D uses the next-frame training target, E adds the scene features. In rows A and B, $67\%$ and $74\%$ of rollouts end more than $0.5$\,m from the reference; from row C on, only one does (an emulator-alone rollout in row D, at $0.53$\,m).}
+\label{tab:decomp}
+\end{table}
+
+\paragraph{Why an earlier version found a switching cost.}
+An earlier version of this pipeline reached the opposite conclusion: error spiked after each hand-off, and rare switching looked safer. We traced the difference to the reference simulator's configuration, not to the hybrid. That reference evaluated the membrane only on the sheet's horizontal footprint, so it resisted in-plane stretch but not vertical stretch, and it used a softer material ($Eh=10$\,N/m). Its sheets stretched several-fold near supports, the fallback's springs snapped them back at each hand-off, and the snap-back looked like a switching transient. The pattern in Table~\ref{tab:decomp} fits this: under the earlier configuration a single late block, which never hands control back to the emulator, ends at $0.12$\,m, an early block that hands back once ends at $0.33$\,m, and schedules that hand back $5$ or $180$ times end near $1.9$--$2.0$\,m. Table~\ref{tab:decomp} re-runs the drape schedules from that configuration to the current one, changing one component per row. These runs predate the converged fallback ($30$ CG iterations), so their absolute values differ slightly from the rest of the paper, but the contrast is large. Unifying the contact layer (A$\to$B) leaves the blow-ups in place; replacing the reference and its training data (B$\to$C) removes them; the later changes to the training target and inputs (C$\to$E) only refine the result. B$\to$C changes the membrane formulation and its stiffness together, so these runs do not separate the two. The broader lesson is that a switching cost measured between two solvers is only as meaningful as the agreement of their physics.
+
+\paragraph{Cost, and what we were measuring.}
+None of the hybrids we timed is faster than the reference. The converged fallback costs $26$\,ms per frame against the reference's $7.0$\,ms, so the $45\%$ schedules run at about half the reference's speed, and by the cost model above even the $22.5\%$ schedules would be slightly slower ($7.9$--$8.3$\,ms). Speed was not the question, though. We wanted the relationship between switching frequency, placement and error, in particular whether hand-offs cause error transients, with the physics budget held fixed, not the fastest possible version of this implementation. That needed budgets large enough for the fallback's share to matter, and a fallback converged tightly enough that its own solver error would not blur the comparison. A faster hybrid is a separate question, and our data say little about it. The few detector-gated and random runs that happened to spend at most $13\%$ of frames in the fallback, below the break-even share of about $18\%$, improved on the emulator alone by no more than about $6$\,cm and stayed far from the fallback alone. But those runs were not evenly interleaved, and we did not run the controlled schedules at such small budgets.
+
+Two practical suggestions follow, with the caveat that we have studied one solver pair. At a fixed physics budget, evenly interleaved short bursts are a strong default that a detector should be required to beat, and in our experiments the detectors we tried did not. And detector evaluations should use a label about imminent error growth and report a time-only baseline, since accumulated-error labels inflate AUROC for any signal that rises over the rollout.
+
+\section{Limitations}
+
+We study one emulator architecture and one fallback, at one resolution ($64\times64$), with three training seeds. The emulator alone is less accurate than the fallback alone, and the converged fallback is slower than the reference, so neither speed nor accuracy improves on simply running the reference; the contribution is the measurement of hand-off timing. The reference and the fallback are different physical formulations (a continuum membrane in MPM and a spring network) matched only in nominal stiffness; the fallback adds bending that the reference lacks, and the reference adds numerical damping near colliders that the fallback lacks. Our detector analysis compares stand-alone AUROC with a time baseline and does not test whether the signals add information at a fixed time. We do not run the controlled schedules at budgets small enough for the hybrid to be faster than the reference. The checkpoint is selected on frames from training clips rather than on separate clips. Rollout dynamics are sensitive at the centimetre level, so small differences between methods should not be over-read. The contact layer is hand-written. Finally, we do not compare directly with garment emulators such as HOOD \citep{grigorev2023hood} or with the hybrid of \citet{xu2025hybridmpm}.
+
+\section{Conclusion}
+
+Holding the physics budget fixed, we varied how often and where a graph-network cloth emulator hands control to an implicit mass--spring fallback. We measured no error transient after a switch, the position of the physics frames mattered a great deal, and evenly interleaved short bursts came within $0.01$\,m of the best single placement, or improved on it, without needing to know where it was. Detector-gated hysteresis routing did worse than placing its own bursts at random, which also changes the hand-off count. For this solver pair, where the emulator's drift outweighs any measurable cost of a hand-off, spreading the physics budget thin is a sound default; whether that holds for other emulators, fallbacks and mesh resolutions is an open question. So is cost. Future work should explore physics budgets below the break-even share of about $18\%$, to find the crossover point at which the hybrid becomes faster than running the full reference solver, and to see how much of its accuracy survives there.
+
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,219 @@
+{
+ "timing": {
+  "drape": {
+   "hyst": {
+    "kind": "detector",
+    "signal": "strain_max",
+    "thr": 0.03544529527425766,
+    "exit_ratio": 0.3,
+    "min_burst": 1,
+    "warm": 20
+   },
+   "naive": {
+    "kind": "detector",
+    "signal": "strain_max",
+    "thr": 0.03544529527425766,
+    "exit_ratio": 1.0,
+    "min_burst": 1,
+    "warm": 20
+   },
+   "sched_n1": {
+    "kind": "schedule",
+    "n": 1,
+    "budget": 0.5
+   },
+   "sched_n90": {
+    "kind": "schedule",
+    "n": 90,
+    "budget": 0.5
+   },
+   "sched_n180": {
+    "kind": "schedule",
+    "n": 180,
+    "budget": 0.5
+   }
+  },
+  "collision": {
+   "hyst": {
+    "kind": "detector",
+    "signal": "strain_max",
+    "thr": 0.033226460218429565,
+    "exit_ratio": 0.3,
+    "min_burst": 1,
+    "warm": 20
+   },
+   "naive": {
+    "kind": "detector",
+    "signal": "strain_max",
+    "thr": 0.033226460218429565,
+    "exit_ratio": 1.0,
+    "min_burst": 1,
+    "warm": 20
+   },
+   "sched_n1": {
+    "kind": "schedule",
+    "n": 1,
+    "budget": 0.5
+   },
+   "sched_n90": {
+    "kind": "schedule",
+    "n": 90,
+    "budget": 0.5
+   },
+   "sched_n180": {
+    "kind": "schedule",
+    "n": 180,
+    "budget": 0.5
+   }
+  },
+  "hang": {
+   "hyst": {
+    "kind": "detector",
+    "signal": "strain_max",
+    "thr": 0.036796532571315765,
+    "exit_ratio": 0.3,
+    "min_burst": 1,
+    "warm": 20
+   },
+   "naive": {
+    "kind": "detector",
+    "signal": "strain_max",
+    "thr": 0.036796532571315765,
+    "exit_ratio": 1.0,
+    "min_burst": 1,
+    "warm": 20
+   },
+   "sched_n1": {
+    "kind": "schedule",
+    "n": 1,
+    "budget": 0.5
+   },
+   "sched_n90": {
+    "kind": "schedule",
+    "n": 90,
+    "budget": 0.5
+   },
+   "sched_n180": {
+    "kind": "schedule",
+    "n": 180,
+    "budget": 0.5
+   }
+  }
+ },
+ "qual": {
+  "drape": {
+   "seeds": [
+    50001
+   ],
+   "configs": {
+    "hyst": {
+     "kind": "detector",
+     "signal": "strain_max",
+     "thr": 0.03544529527425766,
+     "exit_ratio": 0.3,
+     "min_burst": 1,
+     "warm": 20
+    },
+    "naive": {
+     "kind": "detector",
+     "signal": "strain_max",
+     "thr": 0.03544529527425766,
+     "exit_ratio": 1.0,
+     "min_burst": 1,
+     "warm": 20
+    },
+    "sched_n1": {
+     "kind": "schedule",
+     "n": 1,
+     "budget": 0.5
+    },
+    "sched_n90": {
+     "kind": "schedule",
+     "n": 90,
+     "budget": 0.5
+    },
+    "sched_n180": {
+     "kind": "schedule",
+     "n": 180,
+     "budget": 0.5
+    }
+   }
+  },
+  "collision": {
+   "seeds": [
+    250001
+   ],
+   "configs": {
+    "hyst": {
+     "kind": "detector",
+     "signal": "strain_max",
+     "thr": 0.033226460218429565,
+     "exit_ratio": 0.3,
+     "min_burst": 1,
+     "warm": 20
+    },
+    "naive": {
+     "kind": "detector",
+     "signal": "strain_max",
+     "thr": 0.033226460218429565,
+     "exit_ratio": 1.0,
+     "min_burst": 1,
+     "warm": 20
+    },
+    "sched_n1": {
+     "kind": "schedule",
+     "n": 1,
+     "budget": 0.5
+    },
+    "sched_n90": {
+     "kind": "schedule",
+     "n": 90,
+     "budget": 0.5
+    },
+    "sched_n180": {
+     "kind": "schedule",
+     "n": 180,
+     "budget": 0.5
+    }
+   }
+  },
+  "hang": {
+   "seeds": [
+    360001
+   ],
+   "configs": {
+    "hyst": {
+     "kind": "detector",
+     "signal": "strain_max",
+     "thr": 0.036796532571315765,
+     "exit_ratio": 0.3,
+     "min_burst": 1,
+     "warm": 20
+    },
+    "naive": {
+     "kind": "detector",
+     "signal": "strain_max",
+     "thr": 0.036796532571315765,
+     "exit_ratio": 1.0,
+     "min_burst": 1,
+     "warm": 20
+    },
+    "sched_n1": {
+     "kind": "schedule",
+     "n": 1,
+     "budget": 0.5
+    },
+    "sched_n90": {
+     "kind": "schedule",
+     "n": 90,
+     "budget": 0.5
+    },
+    "sched_n180": {
+     "kind": "schedule",
+     "n": 180,
+     "budget": 0.5
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,440 @@
+{
+ "drape": [
+  {
+   "neural_fp16": {
+    "ms": 2.5165132450000005,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "neural_fp32": {
+    "ms": 9.886898220000004,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "fallback": {
+    "ms": 26.36360910250005,
+    "fb_frac": 1.0,
+    "switches": 0
+   },
+   "hyst": {
+    "ms": 15.982459654999985,
+    "fb_frac": 0.54,
+    "switches": 1
+   },
+   "naive": {
+    "ms": 7.240650482499973,
+    "fb_frac": 0.17,
+    "switches": 119
+   },
+   "sched_n1": {
+    "ms": 13.195767622499943,
+    "fb_frac": 0.45,
+    "switches": 2
+   },
+   "sched_n90": {
+    "ms": 13.284516062500131,
+    "fb_frac": 0.45,
+    "switches": 180
+   },
+   "sched_n180": {
+    "ms": 13.333820752500003,
+    "fb_frac": 0.45,
+    "switches": 360
+   },
+   "stage_neural_fwd16": 2.4544280200001367,
+   "stage_fallback": 26.025332190000086,
+   "stage_detector": 0.2218783850003092,
+   "stage_detector_sync": 0.31673166500013394,
+   "stage_contact": 0.26806194999949184,
+   "seed": 50001
+  },
+  {
+   "neural_fp16": {
+    "ms": 2.5294712824998555,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "neural_fp32": {
+    "ms": 10.0143212575,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "fallback": {
+    "ms": 26.29457128499979,
+    "fb_frac": 1.0,
+    "switches": 0
+   },
+   "hyst": {
+    "ms": 15.601950095000063,
+    "fb_frac": 0.5225,
+    "switches": 1
+   },
+   "naive": {
+    "ms": 4.142357904999869,
+    "fb_frac": 0.035,
+    "switches": 12
+   },
+   "sched_n1": {
+    "ms": 13.283217342500109,
+    "fb_frac": 0.45,
+    "switches": 2
+   },
+   "sched_n90": {
+    "ms": 13.308871925000005,
+    "fb_frac": 0.45,
+    "switches": 180
+   },
+   "sched_n180": {
+    "ms": 13.421695689999922,
+    "fb_frac": 0.45,
+    "switches": 360
+   },
+   "stage_neural_fwd16": 2.468887824999797,
+   "stage_fallback": 26.074335819999988,
+   "stage_detector": 0.22711013000048297,
+   "stage_detector_sync": 0.3207817800000612,
+   "stage_contact": 0.26773948999959885,
+   "seed": 50003
+  },
+  {
+   "neural_fp16": {
+    "ms": 2.5631710774999306,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "neural_fp32": {
+    "ms": 10.147482807500126,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "fallback": {
+    "ms": 26.30723751000005,
+    "fb_frac": 1.0,
+    "switches": 0
+   },
+   "hyst": {
+    "ms": 15.57207749000014,
+    "fb_frac": 0.5225,
+    "switches": 1
+   },
+   "naive": {
+    "ms": 6.062142085000062,
+    "fb_frac": 0.12,
+    "switches": 64
+   },
+   "sched_n1": {
+    "ms": 13.203473162500075,
+    "fb_frac": 0.45,
+    "switches": 2
+   },
+   "sched_n90": {
+    "ms": 13.284279174999938,
+    "fb_frac": 0.45,
+    "switches": 180
+   },
+   "sched_n180": {
+    "ms": 13.36077165000006,
+    "fb_frac": 0.45,
+    "switches": 360
+   },
+   "stage_neural_fwd16": 2.4755487549998634,
+   "stage_fallback": 25.82195160000026,
+   "stage_detector": 0.22583549000046332,
+   "stage_detector_sync": 0.3224255100002438,
+   "stage_contact": 0.2822667449999017,
+   "seed": 50005
+  }
+ ],
+ "collision": [
+  {
+   "neural_fp16": {
+    "ms": 3.021871202499824,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "neural_fp32": {
+    "ms": 10.450436360000026,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "fallback": {
+    "ms": 26.134665135000148,
+    "fb_frac": 1.0,
+    "switches": 0
+   },
+   "hyst": {
+    "ms": 15.715495119999902,
+    "fb_frac": 0.5325,
+    "switches": 1
+   },
+   "naive": {
+    "ms": 7.437884715000109,
+    "fb_frac": 0.175,
+    "switches": 116
+   },
+   "sched_n1": {
+    "ms": 13.461454380000077,
+    "fb_frac": 0.45,
+    "switches": 2
+   },
+   "sched_n90": {
+    "ms": 13.51533203750023,
+    "fb_frac": 0.45,
+    "switches": 180
+   },
+   "sched_n180": {
+    "ms": 13.5406396274999,
+    "fb_frac": 0.45,
+    "switches": 360
+   },
+   "stage_neural_fwd16": 2.4810609550002027,
+   "stage_fallback": 25.74167298999896,
+   "stage_detector": 0.22794218499939234,
+   "stage_detector_sync": 0.3224347899993063,
+   "stage_contact": 0.3328970949996801,
+   "seed": 250001
+  },
+  {
+   "neural_fp16": {
+    "ms": 3.0422048399998403,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "neural_fp32": {
+    "ms": 10.466965147500105,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "fallback": {
+    "ms": 26.236720432499965,
+    "fb_frac": 1.0,
+    "switches": 0
+   },
+   "hyst": {
+    "ms": 15.78256688249951,
+    "fb_frac": 0.5325,
+    "switches": 1
+   },
+   "naive": {
+    "ms": 7.3482197199996335,
+    "fb_frac": 0.17,
+    "switches": 113
+   },
+   "sched_n1": {
+    "ms": 13.462936082499937,
+    "fb_frac": 0.45,
+    "switches": 2
+   },
+   "sched_n90": {
+    "ms": 13.549451064999971,
+    "fb_frac": 0.45,
+    "switches": 180
+   },
+   "sched_n180": {
+    "ms": 13.574755590000223,
+    "fb_frac": 0.45,
+    "switches": 360
+   },
+   "stage_neural_fwd16": 2.4783479899997474,
+   "stage_fallback": 25.759614604999115,
+   "stage_detector": 0.22392925499957528,
+   "stage_detector_sync": 0.32558448000031603,
+   "stage_contact": 0.3353575699998146,
+   "seed": 250003
+  },
+  {
+   "neural_fp16": {
+    "ms": 3.044009970000161,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "neural_fp32": {
+    "ms": 10.466622747500196,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "fallback": {
+    "ms": 26.200583967500393,
+    "fb_frac": 1.0,
+    "switches": 0
+   },
+   "hyst": {
+    "ms": 15.750305505000027,
+    "fb_frac": 0.5325,
+    "switches": 1
+   },
+   "naive": {
+    "ms": 7.195289774999765,
+    "fb_frac": 0.1625,
+    "switches": 108
+   },
+   "sched_n1": {
+    "ms": 13.450117774999626,
+    "fb_frac": 0.45,
+    "switches": 2
+   },
+   "sched_n90": {
+    "ms": 13.507855510000013,
+    "fb_frac": 0.45,
+    "switches": 180
+   },
+   "sched_n180": {
+    "ms": 13.510130857500258,
+    "fb_frac": 0.45,
+    "switches": 360
+   },
+   "stage_neural_fwd16": 2.478799140000092,
+   "stage_fallback": 25.791476339999235,
+   "stage_detector": 0.22531177000018943,
+   "stage_detector_sync": 0.3255862900005013,
+   "stage_contact": 0.33216437499959284,
+   "seed": 250005
+  }
+ ],
+ "hang": [
+  {
+   "neural_fp16": {
+    "ms": 2.990921969999931,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "neural_fp32": {
+    "ms": 10.426531049999994,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "fallback": {
+    "ms": 25.88449522000019,
+    "fb_frac": 1.0,
+    "switches": 0
+   },
+   "hyst": {
+    "ms": 17.17595390500037,
+    "fb_frac": 0.605,
+    "switches": 1
+   },
+   "naive": {
+    "ms": 7.678840815000285,
+    "fb_frac": 0.16,
+    "switches": 10
+   },
+   "sched_n1": {
+    "ms": 13.284814344999631,
+    "fb_frac": 0.45,
+    "switches": 2
+   },
+   "sched_n90": {
+    "ms": 13.3303283624997,
+    "fb_frac": 0.45,
+    "switches": 180
+   },
+   "sched_n180": {
+    "ms": 13.355099800000403,
+    "fb_frac": 0.45,
+    "switches": 360
+   },
+   "stage_neural_fwd16": 2.478413464999676,
+   "stage_fallback": 25.6952320649998,
+   "stage_detector": 0.22673325500022656,
+   "stage_detector_sync": 0.3234653599997728,
+   "stage_contact": 0.15090792000023612,
+   "seed": 360001
+  },
+  {
+   "neural_fp16": {
+    "ms": 2.9927109049998535,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "neural_fp32": {
+    "ms": 10.413605460000213,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "fallback": {
+    "ms": 25.891402374999757,
+    "fb_frac": 1.0,
+    "switches": 0
+   },
+   "hyst": {
+    "ms": 15.189041355000086,
+    "fb_frac": 0.515,
+    "switches": 1
+   },
+   "naive": {
+    "ms": 6.777813479999963,
+    "fb_frac": 0.145,
+    "switches": 12
+   },
+   "sched_n1": {
+    "ms": 13.315040175000377,
+    "fb_frac": 0.45,
+    "switches": 2
+   },
+   "sched_n90": {
+    "ms": 13.34810216749986,
+    "fb_frac": 0.45,
+    "switches": 180
+   },
+   "sched_n180": {
+    "ms": 13.43827683499967,
+    "fb_frac": 0.45,
+    "switches": 360
+   },
+   "stage_neural_fwd16": 2.47885788000076,
+   "stage_fallback": 25.719794185000637,
+   "stage_detector": 0.22426354999993237,
+   "stage_detector_sync": 0.3265875399995366,
+   "stage_contact": 0.14959736000037083,
+   "seed": 360003
+  },
+  {
+   "neural_fp16": {
+    "ms": 3.002390847499896,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "neural_fp32": {
+    "ms": 10.428032364999922,
+    "fb_frac": 0.0,
+    "switches": 0
+   },
+   "fallback": {
+    "ms": 25.87758113999996,
+    "fb_frac": 1.0,
+    "switches": 0
+   },
+   "hyst": {
+    "ms": 15.207633547499881,
+    "fb_frac": 0.515,
+    "switches": 1
+   },
+   "naive": {
+    "ms": 6.827638052500333,
+    "fb_frac": 0.1675,
+    "switches": 30
+   },
+   "sched_n1": {
+    "ms": 13.31329467000046,
+    "fb_frac": 0.45,
+    "switches": 2
+   },
+   "sched_n90": {
+    "ms": 13.343331694999847,
+    "fb_frac": 0.45,
+    "switches": 180
+   },
+   "sched_n180": {
+    "ms": 13.334388752500104,
+    "fb_frac": 0.45,
+    "switches": 360
+   },
+   "stage_neural_fwd16": 2.4782106200007092,
+   "stage_fallback": 25.685064289999673,
+   "stage_detector": 0.22487339000008433,
+   "stage_detector_sync": 0.32428323500084844,
+   "stage_contact": 0.14410767000072155,
+   "seed": 360005
+  }
+ ]
+}
