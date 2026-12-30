@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 # `aaai_suite.py --stage audit` writes to results/aaai_fb300/audit on the volume;
 # point AAAI_AUDIT at that directory (relative to results/) to analyse it.
 AUD = ROOT / "results" / __import__("os").environ.get("AAAI_AUDIT", "aaai/audit")
+# The archived audit (placement comparison) was run against the schedules in
+# results/aaai, not the paper's main run, so point aaai_analyze.load() there.
+A.RES = ROOT / "results" / __import__("os").environ.get("AAAI_AUDIT_SCHED", "aaai")
 F = A.fmt
 
 
